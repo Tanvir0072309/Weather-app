@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Weather Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN for Daily Trend -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100 min-h-screen transition-colors duration-300">
+
+    <!-- Main Container -->
+    <div class="container mx-auto p-4 md:p-8 max-w-6xl">
+
+        <!-- Header: Title and Dark Mode Toggle -->
+        <header class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-blue-700 dark:text-blue-400">Weather Dashboard v2</h1>
+            <button id="theme-toggle"
+                class="p-3 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shadow-md dark:shadow-none">
+                <!-- Icon will be set by JS -->
+                <svg id="theme-toggle-sun" class="h-6 w-6 hidden text-yellow-500" xmlns="http://www.w3.org/2000/svg"
+                    fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-6.364-.386 1.591-1.591M3 12H.75m.386-6.364 1.591 1.591M12 12a2.25 2.25 0 0 0-2.25 2.25c0 1.242.94 2.25 2.123 2.25s2.123-1.008 2.123-2.25A2.25 2.25 0 0 0 12 12Z" />
+                </svg>
+                <svg id="theme-toggle-moon" class="h-6 w-6 hidden text-gray-400" xmlns="http://www.w3.org/2000/svg"
+                    fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25c0 5.385 4.365 9.75 9.75 9.75 2.138 0 4.122-.693 5.752-1.848Z" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- Search Bar with Dynamic Cloud Icon & Autocomplete -->
+        <div class="mb-10">
+            <div class="relative max-w-2xl mx-auto rounded-full shadow-2xl">
+                <input type="text" id="search-input" placeholder="Shahar (city) search karein. Jaise: New Delhi, London"
+                    class="w-full p-5 text-xl pr-16 rounded-full dark:bg-gray-700 dark:border-gray-600 focus:outline-none focus:ring-4 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 transition-all">
+                <button id="search-button"
+                    class="absolute right-4 top-1/2 -translate-y-1/2 p-2 transition-transform duration-300">
+                    <!-- Dynamic Search Icon SVG (Cloud will be changed by JS) -->
+                    <div id="dynamic-search-icon" class="w-8 h-8 text-blue-600 dark:text-blue-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-3.75-3.751 3.75 3.75 0 0 0-7.496.498a4.5 4.5 0 0 0-3.078 6.002Z" />
+                        </svg>
+                    </div>
+                </button>
+
+                <!-- Autocomplete Dropdown -->
+                <div id="autocomplete-results" class="weather-card mt-2 rounded-xl shadow-2xl hidden-state">
+                    <!-- Autocomplete suggestions will appear here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Weather Display Area -->
+        <div id="weather-display" class="min-h-[400px]">
+
+            <!-- Loading Spinner & Error Messages (Same as previous) -->
+            <div id="weather-loader" class="hidden-state flex flex-col items-center justify-center h-[400px]">
+                <div class="loader loader-dark dark:loader"></div>
+                <span class="mt-4 text-xl font-medium text-gray-600 dark:text-gray-400">Mausam ka data aa raha
+                    hai...</span>
+            </div>
+
+            <div id="weather-error"
+                class="hidden-state p-6 bg-red-100 dark:bg-red-900/50 border border-red-400 text-red-700 dark:text-red-300 rounded-xl max-w-2xl mx-auto">
+                <p class="font-bold text-xl mb-2">Error</p>
+                <p id="weather-error-message">Mausam ka data nahi mila. Shahar ka naam sahi se daalein aur phir se try
+                    karein.</p>
+            </div>
+
+            <div id="weather-default"
+                class="flex flex-col items-center justify-center text-center p-16 weather-card max-w-xl mx-auto">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                    stroke="currentColor" class="w-24 h-24 mx-auto text-blue-400 dark:text-blue-500">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-3.75-3.751 3.75 3.75 0 0 0-7.496.498a4.5 4.5 0 0 0-3.078 6.002Z" />
+                </svg>
+                <h2 class="mt-4 text-2xl font-semibold text-gray-600 dark:text-gray-400">Mausam Dekhne ke Liye Ek Shahar
+                    Chunein</h2>
+                <p class="text-gray-500 dark:text-gray-400">Current, 10-din ka forecast, aur Advanced Details paayein.
+                </p>
+            </div>
+
+            <!-- Weather Results Dashboard -->
+            <div id="weather-results" class="hidden-state space-y-8">
+
+                <!-- 1. Current Weather Card (Large) -->
+                <div id="current-weather-card" class="bg-day-blue text-white p-8 md:p-12 rounded-3xl shadow-2xl">
+                    <div class="flex flex-col lg:flex-row justify-between lg:items-center">
+                        <div class="order-2 lg:order-1 mt-6 lg:mt-0">
+                            <h2 id="city-name" class="text-4xl md:text-5xl font-extrabold drop-shadow-md">City Name</h2>
+                            <p id="current-time" class="text-lg md:text-xl font-light opacity-90 mt-1">Date, Local Time
+                            </p>
+
+                            <div class="flex items-end gap-3 mt-6">
+                                <p id="current-temp" class="text-8xl md:text-9xl font-light drop-shadow-lg">25°</p>
+                                <span class="text-5xl font-semibold opacity-90">C</span>
+                            </div>
+                            <p class="text-xl opacity-90">Mehsus hota hai (Feels like) <span id="feels-like"
+                                    class="font-semibold">26°C</span></p>
+                        </div>
+                        <div class="order-1 lg:order-2 flex flex-col items-start lg:items-end">
+                            <div id="current-icon" class="w-32 h-32 md:w-48 md:h-48"></div>
+                            <p id="current-condition"
+                                class="text-2xl md:text-3xl font-semibold capitalize mt-[-10px] drop-shadow-md">Clear
+                                Sky</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Hourly Forecast (Dynamic Color/Icon) -->
+                <div class="weather-card p-6">
+                    <h3 class="text-2xl font-bold mb-4 text-gray-700 dark:text-gray-200">Hourly Forecast (Agle 24
+                        Ghante)</h3>
+                    <div id="hourly-container" class="flex overflow-x-auto space-x-4 pb-2 -mx-2 px-2">
+                        <!-- Hourly cards will be injected here -->
+                    </div>
+                    <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">Note: Background garmi/thandi ke hisaab se
+                        badalta hai.</p>
+                </div>
+
+                <!-- 3. Advanced Details, Charts & History Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                    <!-- Advanced Details (Left Column) -->
+                    <div class="lg:col-span-1 weather-card p-6">
+                        <h3 class="text-2xl font-bold mb-6 text-gray-700 dark:text-gray-200">Advanced Details</h3>
+                        <div class="space-y-4 text-sm">
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Country Code</span><span id="country-code"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Lat / Lon</span><span id="lat-lon"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Timezone Offset</span><span id="tz-offset"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Wind Speed/Dir</span><span
+                                    id="wind-details" class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Visibility</span><span id="visibility"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Cloudiness</span><span id="cloudiness"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Dew Point</span><span id="dew-point"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">UV Index</span><span id="uv-index"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Rain Volume (mm)</span><span
+                                    id="rain-volume" class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Snow Volume (cm)</span><span
+                                    id="snow-volume" class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Air Quality Index</span><span id="aqi"
+                                    class="font-semibold">--</span></p>
+                        </div>
+                        <div id="alerts-display"
+                            class="mt-4 p-3 rounded-lg bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-300 font-medium hidden">
+                            <p class="flex items-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                                    fill="currentColor" class="w-5 h-5 mr-2">
+                                    <path fill-rule="evenodd"
+                                        d="M8.48 2.353a.75.75 0 0 1 1.04 0l9.294 8.798A.75.75 0 0 1 18 12.353V15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2.647a.75.75 0 0 1 .48-.718l9.294-8.798Z"
+                                        clip-rule="evenodd" />
+                                </svg>Weather Alerts Active!</p>
+                        </div>
+                    </div>
+
+                    <!-- History (Center Column) -->
+                    <div class="lg:col-span-1 weather-card p-6 h-96 flex flex-col">
+                        <h3 class="text-2xl font-bold mb-4 text-gray-700 dark:text-gray-200">Search History</h3>
+                        <div id="history-container" class="overflow-y-auto flex-grow pr-2">
+                            <p id="history-loading" class="text-gray-500 dark:text-gray-400">History load ho raha hai...
+                            </p>
+                            <p id="history-empty" class="hidden text-gray-500 dark:text-gray-400">Koi search history
+                                nahi mili.</p>
+                            <!-- History items will be injected here -->
+                        </div>
+                    </div>
+
+                    <!-- Current Conditions (Right Column) -->
+                    <div class="lg:col-span-1 weather-card p-6">
+                        <h3 class="text-2xl font-bold mb-6 text-gray-700 dark:text-gray-200">Current Conditions</h3>
+                        <div class="space-y-4 text-sm">
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Humidity</span><span id="humidity"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Pressure</span><span id="pressure"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Sunrise</span><span id="sunrise-time"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Sunset</span><span id="sunset-time"
+                                    class="font-semibold">--</span></p>
+                            <p class="flex justify-between items-center border-b pb-2"><span
+                                    class="text-gray-500 dark:text-gray-400">Cloudiness</span><span
+                                    id="current-cloudiness" class="font-semibold">--</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Daily Forecast (10 Days) -->
+                <div class="weather-card p-6">
+                    <h3 class="text-2xl font-bold mb-4 text-gray-700 dark:text-gray-200">Next 10-Day Forecast</h3>
+                    <div id="forecast-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                        <!-- Daily forecast cards will be injected here -->
+                    </div>
+                </div>
+
+
+                <!-- 5. Charts Container (Last 7 Days & Next 10 Days) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Chart 1: Last 7 Days (Mock Data) -->
+                    <div class="lg:col-span-1 weather-card p-6">
+                        <h3 class="text-2xl font-bold mb-4 text-gray-700 dark:text-gray-200">Last 7-Day Temperature
+                            Trend (Historical)</h3>
+                        <div class="h-64">
+                            <canvas id="chart-last-7-days"></canvas>
+                        </div>
+                        <p class="mt-4 text-sm text-red-500 dark:text-red-400">🛑 **Note:** Historical data (Last 7
+                            Days) free API plan mein uplabdh nahi hai. Yeh chart **dummy (mock)** data dikha raha hai.
+                        </p>
+                    </div>
+
+                    <!-- Chart 2: Next 10 Days (Live Data) -->
+                    <div class="lg:col-span-1 weather-card p-6">
+                        <h3 class="text-2xl font-bold mb-4 text-gray-700 dark:text-gray-200">Next 10-Day Temperature
+                            Trend (Forecast)</h3>
+                        <div class="h-64">
+                            <canvas id="chart-next-10-days"></canvas>
+                        </div>
+                        <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">Yeh chart live 10-din ka forecast data
+                            dikha raha hai.</p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Firebase SDKs and Script -->
+        <script type="module">
+            // --- Firebase SDK Imports ---
+            import {
+                initializeApp
+            } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+            import {
+                getAuth,
+                signInAnonymously,
+                signInWithCustomToken,
+                onAuthStateChanged
+            } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+            import {
+                getFirestore,
+                collection,
+                addDoc,
+                query,
+                onSnapshot,
+                serverTimestamp,
+            } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+            // --- Global Firebase & App Variables ---
+            let db, auth, userId;
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-weather-app';
+            const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+            const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+            // --- WeatherAPI.com Configuration ---
+            // Added aqi=yes and alerts=yes to the URL for comprehensive data
+            const weatherApiKey = '30eda64d8f4745cc90881146251011';
+            const WEATHER_API_URL = (city) => `https://api.weatherapi.com/v1/forecast.json?key=${weatherApiKey}&q=${city}&days=10&aqi=yes&alerts=yes`;
+
+            // --- DOM Elements ---
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeSun = document.getElementById('theme-toggle-sun');
+            const themeMoon = document.getElementById('theme-toggle-moon');
+
+            const searchInput = document.getElementById('search-input');
+            const searchButton = document.getElementById('search-button');
+            const dynamicSearchIcon = document.getElementById('dynamic-search-icon');
+            const autocompleteResults = document.getElementById('autocomplete-results'); // New Autocomplete
+
+            const weatherLoader = document.getElementById('weather-loader');
+            const weatherError = document.getElementById('weather-error');
+            const weatherErrorMessage = document.getElementById('weather-error-message');
+            const weatherDefault = document.getElementById('weather-default');
+            const weatherResults = document.getElementById('weather-results');
+            const currentCard = document.getElementById('current-weather-card');
+
+            const cityNameEl = document.getElementById('city-name');
+            const currentTimeEl = document.getElementById('current-time');
+            const currentConditionEl = document.getElementById('current-condition');
+            const currentTempEl = document.getElementById('current-temp');
+            const feelsLikeEl = document.getElementById('feels-like');
+            const currentIconEl = document.getElementById('current-icon');
+
+            // Advanced Details Elements
+            const countryCodeEl = document.getElementById('country-code');
+            const latLonEl = document.getElementById('lat-lon');
+            const tzOffsetEl = document.getElementById('tz-offset');
+            const windDetailsEl = document.getElementById('wind-details');
+            const visibilityEl = document.getElementById('visibility');
+            const cloudinessEl = document.getElementById('cloudiness');
+            const dewPointEl = document.getElementById('dew-point');
+            const rainVolumeEl = document.getElementById('rain-volume');
+            const snowVolumeEl = document.getElementById('snow-volume');
+            const aqiEl = document.getElementById('aqi');
+            const alertsDisplayEl = document.getElementById('alerts-display');
+            const uvIndexEl = document.getElementById('uv-index');
+
+            // Current Conditions (repeated from Advanced for better layout)
+            const humidityEl = document.getElementById('humidity');
+            const pressureEl = document.getElementById('pressure');
+            const sunriseEl = document.getElementById('sunrise-time');
+            const sunsetEl = document.getElementById('sunset-time');
+            const currentCloudinessEl = document.getElementById('current-cloudiness');
+
+
+            const hourlyContainer = document.getElementById('hourly-container');
+            const forecastContainer = document.getElementById('forecast-container');
+            const chartLast7DaysEl = document.getElementById('chart-last-7-days');
+            const chartNext10DaysEl = document.getElementById('chart-next-10-days');
+
+            const historyContainer = document.getElementById('history-container');
+            const historyLoading = document.getElementById('history-loading');
+            const historyEmpty = document.getElementById('history-empty');
+
+            // --- State and Variables ---
+            let chartInstances = {};
+            let currentWeatherData = null;
+
+            // Mock City List for Autocomplete (since a separate search API is restricted)
+            const MOCK_CITIES = ["New Delhi", "Mumbai", "Bangalore", "Kolkata", "Chennai", "Hyderabad", "Pune", "Ahmedabad", "Jaipur", "Surat", "London", "New York", "Tokyo", "Paris", "Dubai", "Sydney", "Toronto", "Berlin"];
+
+
+            // --- Helper Functions ---
+
+            /** Toggles the UI state */
+            function setWeatherUIState(state, message = 'Mausam ka data nahi mila. Phir se try karein.') {
+                weatherLoader.classList.toggle('hidden-state', state !== 'loading');
+                weatherLoader.classList.toggle('flex', state === 'loading');
+                weatherError.classList.toggle('hidden-state', state !== 'error');
+                weatherDefault.classList.toggle('hidden-state', state !== 'default');
+                weatherResults.classList.toggle('hidden-state', state !== 'results');
+
+                if (state === 'error') {
+                    weatherErrorMessage.textContent = message;
+                }
+            }
+
+            /** Formats a WeatherAPI localtime string (YYYY-MM-DD HH:MM). */
+            function formatDateTime(localTime) {
+                const date = new Date(localTime.replace(' ', 'T'));
+                return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ', ' + date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+            }
+
+            /** Gets the full URL for the WeatherAPI icon. */
+            function getFullIconUrl(iconUrl) {
+                return `https:${iconUrl}`;
+            }
+
+            /**
+             * Dynamic SVG for Search Bar based on weather condition code.
+             */
+            function getWeatherIconSVG(code, isDay) {
+                let color = isDay ? '#3b82f6' : '#93c5fd'; // blue-500 / blue-300
+                // Simplified logic: mostly cloud or sun/moon.
+                if (code === 1000) { // Clear/Sunny
+                    return `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="${color}" class="w-full h-full"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-6.364-.386 1.591-1.591M3 12H.75m.386-6.364 1.591 1.591M12 12a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Z" /></svg>`;
+                }
+                // Cloudy/Rain/Snow (all use cloud base icon for simplicity)
+                return `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="${color}" class="w-full h-full"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-3.75-3.751 3.75 3.75 0 0 0-7.496.498a4.5 4.5 0 0 0-3.078 6.002Z" /></svg>`;
+            }
+
+            /**
+             * Simulates city search autocomplete and renders results below the bar.
+             */
+            function searchCityAutocomplete(query) {
+                autocompleteResults.innerHTML = '';
+                const trimmedQuery = query.toLowerCase().trim();
+
+                if (trimmedQuery.length < 2) {
+                    autocompleteResults.classList.add('hidden-state');
+                    return;
+                }
+
+                const filteredCities = MOCK_CITIES.filter(city => city.toLowerCase().startsWith(trimmedQuery)).slice(0, 5); // Limit to 5 results
+
+                if (filteredCities.length > 0) {
+                    filteredCities.forEach(city => {
+                        const item = document.createElement('div');
+                        item.className = 'autocomplete-item';
+                        item.textContent = city;
+                        item.onclick = () => {
+                            searchInput.value = city;
+                            autocompleteResults.classList.add('hidden-state');
+                            fetchWeather(city);
+                        };
+                        autocompleteResults.appendChild(item);
+                    });
+                    autocompleteResults.classList.remove('hidden-state');
+                } else {
+                    autocompleteResults.classList.add('hidden-state');
+                }
+            }
+
+            // --- Weather Fetching ---
+
+            async function fetchWeather(city, options = { isSilent: false }) {
+                if (!weatherApiKey) {
+                    setWeatherUIState('error', 'WeatherAPI Key missing. Please check the code.');
+                    return;
+                }
+                if (!city) {
+                    setWeatherUIState('error', 'Kripya ek shahar ka naam daalein.');
+                    return;
+                }
+
+                if (!options.isSilent) {
+                    setWeatherUIState('loading');
+                }
+
+                try {
+                    const apiUrl = WEATHER_API_URL(city);
+                    const response = await fetch(apiUrl);
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        const errorMessage = errorData.error ? errorData.error.message : response.statusText;
+                        throw new Error(`Weather API Error: ${errorMessage}`);
+                    }
+
+                    const weatherData = await response.json();
+                    currentWeatherData = weatherData;
+
+                    // Step 1: Render data
+                    renderCurrentWeather(weatherData);
+                    renderAdvancedDetails(weatherData); // New Comprehensive Details
+                    renderHourlyForecast(weatherData);
+                    renderDailyForecast(weatherData.forecast.forecastday);
+
+                    if (!options.isSilent) {
+                        setWeatherUIState('results');
+                    }
+
+                    // Step 2: Add to history (don't await)
+                    addSearchToHistory(weatherData.location.name);
+
+                } catch (error) {
+                    console.error('Error fetching weather:', error);
+                    if (!options.isSilent) {
+                        setWeatherUIState('error', error.message);
+                    }
+                }
+            }
+
+            /**
+             * Renders the main current weather card and updates the search bar icon.
+             */
+            function renderCurrentWeather(data) {
+                const { location, current } = data;
+                const fullCityName = `${location.name}, ${location.country}`;
+
+                // Apply dynamic background to card
+                const isDay = current.is_day === 1;
+                const backgroundClass = isDay ? 'bg-day-blue' : 'bg-night-dark';
+                currentCard.className = currentCard.className.replace(/bg-day-blue|bg-night-dark/g, ''); // Remove old
+                currentCard.classList.add(backgroundClass);
+
+                // Update Dynamic Search Icon
+                dynamicSearchIcon.innerHTML = getWeatherIconSVG(current.condition.code, isDay);
+
+                cityNameEl.textContent = fullCityName;
+                currentTimeEl.textContent = formatDateTime(location.localtime);
+                currentConditionEl.textContent = current.condition.text;
+                currentTempEl.textContent = Math.round(current.temp_c);
+                feelsLikeEl.textContent = `${Math.round(current.feelslike_c)}°C`;
+
+                currentIconEl.innerHTML = `<img src="${getFullIconUrl(current.condition.icon)}" alt="${current.condition.text}" class="w-full h-full object-contain filter drop-shadow-lg" onerror="this.src='https://placehold.co/100x100/94A3B8/ffffff?text=Icon'">`;
+
+                // Basic Conditions (for Current Conditions card)
+                humidityEl.textContent = `${current.humidity}%`;
+                pressureEl.textContent = `${current.pressure_mb} hPa`;
+                sunriseEl.textContent = data.forecast.forecastday[0].astro.sunrise;
+                sunsetEl.textContent = data.forecast.forecastday[0].astro.sunset;
+                currentCloudinessEl.textContent = `${current.cloud}%`;
+            }
+
+            /**
+             * Renders the exhaustive Advanced Details requested by the user.
+             */
+            function renderAdvancedDetails(data) {
+                const { location, current, forecast, alerts } = data;
+
+                // Location and Time
+                countryCodeEl.textContent = location.country;
+                latLonEl.textContent = `${location.lat}° / ${location.lon}°`;
+                tzOffsetEl.textContent = `${location.tz_id}`;
+
+                // Current Weather Details
+                windDetailsEl.textContent = `${Math.round(current.wind_kph)} km/h (${current.wind_dir})`;
+                visibilityEl.textContent = `${current.vis_km} km`;
+                cloudinessEl.textContent = `${current.cloud}%`;
+                dewPointEl.textContent = `${Math.round(current.dewpoint_c)}°C`;
+                uvIndexEl.textContent = current.uv;
+
+                // Precipitation (using current data where available)
+                rainVolumeEl.textContent = `${current.precip_mm} mm`;
+                // Snow is often not available in current object, showing daily max if current is 0
+                const todaySnow = forecast.forecastday[0].day.totalsnow_cm;
+                snowVolumeEl.textContent = `${(current.snow_cm > 0 ? current.snow_cm : todaySnow)} cm`;
+
+                // Air Quality Index (AQI) - using US-Epa standard (1-6 scale)
+                const aqiData = current.air_quality ? current.air_quality["us-epa-index"] : null;
+                aqiEl.textContent = aqiData ? `${aqiData} (${getAQIStatus(aqiData)})` : 'N/A';
+
+                // Alerts
+                const hasAlerts = alerts && alerts.alert && alerts.alert.length > 0;
+                alertsDisplayEl.classList.toggle('hidden', !hasAlerts);
+            }
+
+            /** Helper to get AQI status string */
+            function getAQIStatus(index) {
+                const statuses = ['Good', 'Moderate', 'Unhealthy for Sensitive Groups', 'Unhealthy', 'Very Unhealthy', 'Hazardous'];
+                return statuses[index - 1] || 'Unknown';
+            }
+
+            /**
+             * Renders the next 24 hours of forecast data with dynamic backgrounds.
+             */
+            function renderHourlyForecast(data) {
+                hourlyContainer.innerHTML = '';
+                const currentLocalTime = new Date(data.location.localtime.replace(' ', 'T'));
+                const todayHours = data.forecast.forecastday[0].hour;
+                const tomorrowHours = data.forecast.forecastday[1].hour;
+
+                const combinedHours = [...todayHours, ...tomorrowHours];
+
+                const next24Hours = combinedHours.filter(hour => new Date(hour.time.replace(' ', 'T')) >= currentLocalTime).slice(0, 24);
+
+                const totalTemp = next24Hours.reduce((sum, hour) => sum + hour.temp_c, 0);
+                const avgTemp = totalTemp / next24Hours.length;
+                const tempThreshold = 3;
+
+                next24Hours.forEach((hourData, index) => {
+                    const hourDate = new Date(hourData.time.replace(' ', 'T'));
+                    const timeStr = hourDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+                    const isNow = index === 0;
+                    const tempC = Math.round(hourData.temp_c);
+
+                    let bgClass = 'bg-normal';
+                    let tempIcon = '';
+
+                    if (tempC >= avgTemp + tempThreshold) {
+                        bgClass = 'bg-hot';
+                        tempIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-red-600"><path fill-rule="evenodd" d="M11.97 3.97a.75.75 0 0 1 1.06 0l1.97 1.97a.75.75 0 0 1 0 1.06l-1.97 1.97a.75.75 0 0 1-1.06-1.06l.858-.858a.75.75 0 0 0-1.06-1.06l-.858.858a.75.75 0 0 1-1.06-1.06l1.97-1.97a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" /></svg>`;
+                    } else if (tempC <= avgTemp - tempThreshold) {
+                        bgClass = 'bg-cold';
+                        tempIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-blue-600"><path fill-rule="evenodd" d="M12 17.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12 4.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12 11.5v-3.5m-3.237 3.237-1.768 1.768m1.768-1.768L7 8m6.474 1.768 1.768 1.768m-1.768-1.768L14 8" clip-rule="evenodd" /></svg>`;
+                    }
+
+                    const hourCard = document.createElement('div');
+                    hourCard.className = `flex-shrink-0 w-28 text-center p-3 rounded-xl transition-shadow ${isNow ? 'bg-blue-600 text-white shadow-xl' : bgClass}`;
+
+                    hourCard.innerHTML = `
+                    <p class="text-sm font-bold ${isNow ? 'text-white' : ''}">${isNow ? 'Abhi' : timeStr.split(' ')[0]}</p>
+                    <p class="text-xs ${isNow ? 'text-white/80' : 'text-gray-500 dark:text-gray-400'}">${isNow ? '' : timeStr.split(' ')[1]}</p>
+                    <div class="w-12 h-12 mx-auto my-1">
+                        <img src="${getFullIconUrl(hourData.condition.icon)}" alt="${hourData.condition.text}" class="w-full h-full object-contain filter drop-shadow-md" onerror="this.src='https://placehold.co/50x50/94A3B8/ffffff?text=Icon'">
+                    </div>
+                    <p class="text-xl font-extrabold mt-1 flex justify-center items-center gap-1">${tempC}°C ${tempIcon}</p>
+                    <p class="text-xs text-gray-600 dark:text-gray-400 truncate" title="${hourData.condition.text}">${hourData.condition.text}</p>
+                `;
+                    hourlyContainer.appendChild(hourCard);
+                });
+            }
+
+            /**
+             * Renders the daily forecast cards and prepares chart data.
+             */
+            function renderDailyForecast(dailyData) {
+                forecastContainer.innerHTML = '';
+
+                const labels = [];
+                const maxTemps = [];
+                const minTemps = [];
+
+                dailyData.forEach((day, index) => {
+                    const date = new Date(day.date);
+                    const dayLabel = index === 0 ? 'Aaj' : (index === 1 ? 'Kal' : date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+                    const iconUrl = getFullIconUrl(day.day.condition.icon);
+
+                    // Daily Card (using simple white/light background as requested)
+                    const dayCard = document.createElement('div');
+                    dayCard.className = 'weather-card p-4 text-center hover:shadow-2xl transition-shadow';
+                    dayCard.innerHTML = `
+                    <p class="text-lg font-bold text-blue-600 dark:text-blue-400 mb-1">${dayLabel}</p>
+                    <div class="w-12 h-12 mx-auto my-2">
+                        <img src="${iconUrl}" alt="${day.day.condition.text}" class="w-full h-full object-contain" onerror="this.src='https://placehold.co/48x48/94A3B8/ffffff?text=Icon'">
+                    </div>
+                    <p class="text-sm font-semibold truncate">${day.day.condition.text}</p>
+                    <div class="mt-2">
+                        <span class="text-xl font-extrabold text-red-500">${Math.round(day.day.maxtemp_c)}°</span>
+                        <span class="text-lg font-semibold text-blue-500 ml-2">${Math.round(day.day.mintemp_c)}°</span>
+                    </div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Rain: ${day.day.daily_chance_of_rain}%</p>
+                `;
+                    forecastContainer.appendChild(dayCard);
+
+                    // Data for Chart
+                    labels.push(dayLabel);
+                    maxTemps.push(Math.round(day.day.maxtemp_c));
+                    minTemps.push(Math.round(day.day.mintemp_c));
+                });
+
+                // Update Charts
+                renderHistoricalChart(); // Use mock data
+                renderTemperatureChart('chart-next-10-days', labels, maxTemps, minTemps);
+            }
+
+            /**
+             * Generates mock data for the 'Last 7 Days' chart.
+             */
+            function generateMockHistoricalData(currentTemp) {
+                const today = new Date();
+                const labels = [];
+                const mockMaxTemps = [];
+                const mockMinTemps = [];
+                const baseTemp = currentTemp || 25; // Use current temp as base if available
+
+                for (let i = 7; i >= 1; i--) {
+                    const date = new Date(today);
+                    date.setDate(today.getDate() - i);
+                    labels.push(date.toLocaleDateString('en-US', { weekday: 'short' }));
+
+                    // Mock temps: a simple fluctuation around the base temp
+                    const maxOffset = Math.floor(Math.random() * 5) + 2; // +2 to +6
+                    const minOffset = Math.floor(Math.random() * 4) + 1; // +1 to +4
+
+                    const max = baseTemp + maxOffset;
+                    const min = baseTemp - minOffset;
+
+                    mockMaxTemps.push(max);
+                    mockMinTemps.push(min);
+                }
+                return { labels, maxTemps: mockMaxTemps, minTemps: mockMinTemps };
+            }
+
+            /**
+             * Renders the historical temperature chart (using mock data).
+             */
+            function renderHistoricalChart() {
+                const currentTemp = currentWeatherData?.current?.temp_c;
+                const mockData = generateMockHistoricalData(currentTemp);
+
+                // Render the chart
+                renderTemperatureChart('chart-last-7-days', mockData.labels, mockData.maxTemps, mockData.minTemps, true);
+            }
+
+            /**
+             * Renders a generic temperature chart.
+             */
+            function renderTemperatureChart(elementId, labels, maxTemps, minTemps, isHistorical = false) {
+                if (chartInstances[elementId]) {
+                    chartInstances[elementId].destroy();
+                }
+
+                const ctx = document.getElementById(elementId).getContext('2d');
+
+                const isDarkMode = document.documentElement.classList.contains('dark');
+                const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.1)';
+                const textColor = isDarkMode ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.9)';
+                const labelColor = isDarkMode ? '#cbd5e1' : '#475569';
+
+                chartInstances[elementId] = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Max Temp (°C)',
+                            data: maxTemps,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            fill: false,
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 5,
+                        }, {
+                            label: 'Min Temp (°C)',
+                            data: minTemps,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: false,
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 5,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                title: { display: true, text: 'Temperature (°C)', color: labelColor },
+                                ticks: { color: textColor },
+                                grid: { color: gridColor }
+                            },
+                            x: {
+                                ticks: { color: textColor },
+                                grid: { color: gridColor }
+                            }
+                        },
+                        plugins: {
+                            legend: { labels: { color: labelColor, font: { size: 14 } } },
+                            tooltip: { mode: 'index', intersect: false }
+                        }
+                    }
+                });
+            }
+
+
+            // --- Dark Mode ---
+            function applyTheme() {
+                if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                    themeMoon.classList.remove('hidden');
+                    themeSun.classList.add('hidden');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    themeMoon.classList.add('hidden');
+                    themeSun.classList.remove('hidden');
+                }
+            }
+
+            themeToggle.addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.theme = isDark ? 'dark' : 'light';
+                applyTheme();
+                // Re-render both charts to update colors
+                if (currentWeatherData) {
+                    renderDailyForecast(currentWeatherData.forecast.forecastday);
+                }
+            });
+
+
+            // --- Search History (Firestore) and Initialization ---
+
+            function loadSearchHistory() {
+                if (!userId || !db) {
+                    historyLoading.classList.add('hidden-state');
+                    historyEmpty.classList.remove('hidden-state');
+                    historyEmpty.textContent = 'Authentication taiyar nahi hai.';
+                    return;
+                }
+                try {
+                    const historyCollection = collection(db, 'artifacts', appId, 'users', userId, 'searchHistory');
+                    const q = query(historyCollection);
+
+                    onSnapshot(q, (snapshot) => {
+                        historyLoading.classList.add('hidden-state');
+                        const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        docs.sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+
+                        const uniqueCities = new Set();
+                        const uniqueDocs = docs.filter(doc => {
+                            if (uniqueCities.has(doc.city)) { return false; }
+                            uniqueCities.add(doc.city);
+                            return true;
+                        }).slice(0, 8);
+
+                        historyContainer.innerHTML = '';
+                        historyEmpty.classList.toggle('hidden-state', uniqueDocs.length > 0);
+
+                        uniqueDocs.forEach((docData) => {
+                            const city = docData.city;
+                            const button = document.createElement('button');
+                            button.className = 'history-item w-full text-left p-2 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors block border-b border-gray-200 dark:border-gray-700 last:border-b-0';
+                            button.textContent = city;
+                            button.onclick = () => {
+                                searchInput.value = city;
+                                fetchWeather(city);
+                            };
+                            historyContainer.appendChild(button);
+                        });
+                    }, (error) => {
+                        console.error("Error loading search history: ", error);
+                        historyLoading.classList.add('hidden-state');
+                        historyEmpty.classList.remove('hidden-state');
+                        historyEmpty.textContent = 'History load karne mein error.';
+                    });
+                } catch (error) {
+                    console.error("Error setting up history listener: ", error);
+                }
+            }
+
+            async function addSearchToHistory(city) {
+                if (!userId || !db) return;
+
+                try {
+                    const historyCollection = collection(db, 'artifacts', appId, 'users', userId, 'searchHistory');
+                    await addDoc(historyCollection, {
+                        city: city,
+                        timestamp: serverTimestamp()
+                    });
+                } catch (error) {
+                    console.error("Error adding to history: ", error);
+                }
+            }
+
+            async function initFirebase() {
+                try {
+                    if (!firebaseConfig || Object.keys(firebaseConfig).length === 0) {
+                        console.warn("Firebase config is missing.");
+                        historyLoading.textContent = 'Firebase config missing.';
+                        historyEmpty.classList.remove('hidden-state');
+                        return;
+                    }
+
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            userId = user.uid;
+                            loadSearchHistory();
+                        } else {
+                            userId = null;
+                            historyLoading.textContent = 'Sign in karein history dekhne ke liye.';
+                            historyEmpty.classList.remove('hidden-state');
+                        }
+                    });
+
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                } catch (error) {
+                    console.error("Firebase initialization error:", error);
+                    historyLoading.textContent = 'Firebase init error.';
+                    historyEmpty.classList.remove('hidden-state');
+                }
+            }
+
+            // --- Event Listeners and Init ---
+            function init() {
+                applyTheme();
+                initFirebase();
+
+                // Search Handlers
+                searchButton.addEventListener('click', () => {
+                    const city = searchInput.value.trim();
+                    if (city) fetchWeather(city);
+                    autocompleteResults.classList.add('hidden-state'); // Hide suggestions after search
+                });
+
+                searchInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        const city = searchInput.value.trim();
+                        if (city) fetchWeather(city);
+                        autocompleteResults.classList.add('hidden-state');
+                    }
+                });
+
+                // Autocomplete Input Listener
+                searchInput.addEventListener('input', () => {
+                    searchCityAutocomplete(searchInput.value);
+                });
+
+                // Hide autocomplete when clicking outside (simple)
+                document.addEventListener('click', (event) => {
+                    if (!searchInput.contains(event.target) && !autocompleteResults.contains(event.target)) {
+                        autocompleteResults.classList.add('hidden-state');
+                    }
+                });
+
+                // Load default city on app start
+                fetchWeather('New Delhi');
+            }
+
+            window.onload = init;
+        </script>
+        
+</body>
+
+</html>
